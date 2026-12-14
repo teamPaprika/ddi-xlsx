@@ -15,7 +15,7 @@ layout: hextra-home
 
 <div class="hx:mb-12">
 {{< hextra/hero-subtitle >}}
-  DDI Codebook 2.5 XML·JSON을 Excel 워크북으로 바꾸고, Excel에서 고친 워크북을 다시 DDI로 바꿉니다.&nbsp;<br class="hx:sm:block hx:hidden" />열에 들어가지 않는 요소는 셀에 XML 원문으로 남깁니다.
+  DDI Codebook 2.5 XML·JSON을 Excel 워크북으로 변환하고, 편집한 워크북을 다시 DDI로 되돌립니다.&nbsp;<br class="hx:sm:block hx:hidden" />열에 들어가지 않는 요소는 셀에 XML 원문으로 남깁니다.
 {{< /hextra/hero-subtitle >}}
 </div>
 
@@ -29,32 +29,32 @@ layout: hextra-home
 {{< hextra/feature-grid >}}
   {{< hextra/feature-card
     title="CLI"
-    subtitle="macOS, Linux, Windows용 실행 파일입니다. 런타임을 따로 설치하지 않습니다."
+    subtitle="macOS, Linux, Windows용 단일 실행 파일로 별도 런타임을 설치할 필요가 없습니다."
     link="docs/cli"
   >}}
   {{< hextra/feature-card
     title="Go 라이브러리"
-    subtitle="바이트를 받아 바이트를 돌려줍니다. 파일을 읽거나 쓰지 않습니다."
+    subtitle="바이트를 받아 바이트로 돌려주며, 직접 파일을 읽거나 쓰지 않습니다."
     link="docs/go"
   >}}
   {{< hextra/feature-card
     title="Node·브라우저 SDK"
-    subtitle="WebAssembly 모듈로 같은 변환을 Node와 브라우저에서 실행합니다."
+    subtitle="WebAssembly 모듈을 통해 Node와 브라우저에서도 같은 변환을 실행합니다."
     link="docs/npm"
   >}}
   {{< hextra/feature-card
     title="재단 코드북 엔진"
-    subtitle="재단 v3.2·v4.0 양식을 읽고 검사합니다. 표준 DDI XML·JSON을 만듭니다."
+    subtitle="재단 v3.2·v4.0·v4.2.3 양식을 읽고 검사하며 표준 DDI XML·JSON을 만듭니다."
     link="docs/kosac"
   >}}
   {{< hextra/feature-card
     title="왕복 보장"
-    subtitle="DDI 편집 워크북의 왕복 보장과 알려진 손실을 설명합니다."
+    subtitle="DDI 편집 워크북의 왕복 변환 보장 범위와 알려진 손실 항목을 안내합니다."
     link="docs/roundtrip"
   >}}
   {{< hextra/feature-card
     title="기여하기"
-    subtitle="개발 환경, 테스트, 문서 규칙, PR 절차를 설명합니다."
+    subtitle="개발 환경 설정, 테스트, 문서 작성 규칙, PR 절차를 안내합니다."
     link="docs/contributing"
   >}}
 {{< /hextra/feature-grid >}}

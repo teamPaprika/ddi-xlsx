@@ -3,10 +3,10 @@ title: 라이선스
 weight: 15
 ---
 
-이 페이지는 저장소와 배포물에 들어 있는 제3자 자료의 저작권과 라이선스를 설명합니다. 조사 기준일은 2026-11-03입니다.
+이 페이지는 저장소와 배포물에 포함된 제3자 자료의 저작권과 라이선스를 정리한 문서입니다(조사 기준일: 2026-11-03).
 
 {{< callout type="info" >}}
-이 페이지는 조사 결과입니다. 법률 판단이 필요하면, 법률 전문가에게 확인하세요.
+이 페이지는 현황 조사 결과이므로 실제 법률 판단이 필요할 때는 법률 전문가에게 확인하세요.
 {{< /callout >}}
 
 ## 요약
@@ -27,23 +27,23 @@ weight: 15
 | 테스트 데이터 | 아래 표 | 있음 | | | |
 | 문서 사이트 테마와 라이브러리 | `MIT`, `Apache-2.0` | | | | 있음 |
 
-- "내장"은 `go:embed`로 바이너리에 파일을 그대로 넣는다는 뜻입니다.
-- git 저장소의 파일은 Go 모듈 zip(`go get`)에도 들어갑니다. `site/`는 자기 `go.mod`가 있어서 제외됩니다.
-- CLI 바이너리와 npm 패키지는 아직 배포하지 않았습니다. 배포 전에 [확인이 필요한 항목](#확인이-필요한-항목)을 처리해야 합니다.
+- "내장"은 `go:embed`로 바이너리에 파일을 그대로 포함한다는 뜻입니다.
+- git 저장소의 파일은 Go 모듈 zip(`go get`)에도 포함되지만, `site/`는 별도 `go.mod`가 있어 제외됩니다.
+- CLI 바이너리와 npm 패키지는 아직 공식 배포하지 않았습니다. 배포 전에는 [확인이 필요한 항목](#확인이-필요한-항목)을 먼저 정리해야 합니다.
 
 ## 이 도구
 
 Copyright 2026 Paprika Data Lab Inc.
 
-이 도구의 소스코드는 Apache License 2.0(`Apache-2.0`)으로 배포합니다. 전문은 저장소의 [`LICENSE`](https://github.com/teamPaprika/ddi-xlsx/blob/main/LICENSE)에 있습니다. 저작권 고지는 [`NOTICE`](https://github.com/teamPaprika/ddi-xlsx/blob/main/NOTICE)에 있습니다.
+이 도구의 소스코드는 Apache License 2.0(`Apache-2.0`)으로 배포하며, 전문은 저장소의 [`LICENSE`](https://github.com/teamPaprika/ddi-xlsx/blob/main/LICENSE), 저작권 고지는 [`NOTICE`](https://github.com/teamPaprika/ddi-xlsx/blob/main/NOTICE)에 있습니다.
 
-- 이 라이선스는 이 프로젝트가 쓴 코드와 문서에 적용합니다.
-- 아래의 제3자 자료와 재단 자료에는 각 자료의 라이선스나 이용 조건을 적용합니다.
-- CLI 바이너리는 LGPL-3.0-or-later 스키마를 내장합니다. LGPL-3.0 4절은 내장한 부분을 고치고, 그 수정을 디버깅하기 위해 역공학하는 것을 허용하라고 요구합니다. Apache-2.0은 이 조건을 충족합니다.
+- 이 라이선스는 이 프로젝트에서 작성한 코드와 문서에 적용됩니다.
+- 아래에 나열한 제3자 자료와 재단 자료에는 각 자료의 라이선스나 이용 조건이 적용됩니다.
+- CLI 바이너리는 LGPL-3.0-or-later 스키마를 내장합니다. LGPL-3.0 4절은 내장한 부분을 수정하고 그 수정을 디버깅하기 위한 역공학을 허용하도록 요구하며, Apache-2.0은 이 조건을 충족합니다.
 
 ## 함께 넣어 둔 스키마
 
-`xsd/ddi-codebook-2.5/`에는 파일 29개가 있습니다. `xsd/embed.go`가 이 파일 전부를 CLI 바이너리에 내장합니다. CLI는 XSD를 검사할 때 이 파일을 임시 디렉터리에 쓰고 `xmllint`에 넘깁니다. wasm(npm 패키지)에는 들어가지 않습니다.
+`xsd/ddi-codebook-2.5/`에는 파일 29개가 있으며 `xsd/embed.go`가 이 파일 전부를 CLI 바이너리에 내장합니다. CLI는 XSD 검사를 실행할 때 이 파일을 임시 디렉터리에 풀어 `xmllint`에 넘기며, wasm(npm 패키지)에는 포함하지 않습니다.
 
 ### DDI Codebook 2.5 XSD
 
@@ -54,9 +54,9 @@ Copyright 2026 Paprika Data Lab Inc.
 | 라이선스 | GNU LGPL 버전 3 또는 그 이후 버전(`LGPL-3.0-or-later`) |
 | 출처 | DDI Alliance의 DDI Codebook 2.5.1 XML Schema. 원본과 바이트 단위로 같습니다. |
 
-- LGPL-3.0은 GPL-3.0에 추가 권한을 더한 라이선스입니다. 그래서 GPL-3.0의 조건도 적용합니다.
-- DDI Codebook 2.6은 CC BY 4.0으로 배포합니다. 이 라이선스는 2.5에 적용하지 않습니다. DDI Alliance는 2.5.1을 지금도 LGPL로 배포합니다.
-- 의무: 파일 머리말을 유지합니다. 받는 사람에게 LGPL-3.0과 GPL-3.0 전문을 줍니다. 바이너리로 배포하면, 이 스키마가 들어 있다는 고지와 두 전문을 함께 줍니다.
+- LGPL-3.0은 GPL-3.0에 추가 권한을 더한 라이선스이므로 GPL-3.0의 조건도 함께 적용됩니다.
+- DDI Codebook 2.6은 CC BY 4.0으로 배포되지만 이 라이선스는 2.5에 적용되지 않습니다. DDI Alliance는 2.5.1을 지금도 LGPL로 배포하고 있습니다.
+- 의무: 파일 머리말을 유지하고, 받는 사람에게 LGPL-3.0과 GPL-3.0 전문을 함께 제공해야 합니다. 바이너리로 배포할 때는 이 스키마가 들어 있다는 고지와 두 라이선스 전문을 동봉해야 합니다.
 
 ### DDI XHTML 스키마
 
@@ -78,9 +78,9 @@ W3C 고지의 전문은 `ddi-xhtml11.xsd` 안에 있습니다.
 | 라이선스 | W3C XHTML 스키마 고지. SPDX 식별자는 없습니다. |
 | 출처 | W3C XHTML Modularization 1.1 Working Draft(2004-02-18) 스키마 |
 
-- 각 파일은 고지 파일 `xhtml-copyright-1.xsd`를 가리킵니다. 이 파일은 저장소에 없습니다.
-- 고지는 목적에 관계없이 사용, 복사, 수정, 배포를 허락합니다. 조건은 모든 사본에 저작권 고지와 허락 문단을 넣는 것입니다.
-- DDI Alliance 배포본과 같은 파일입니다. W3C 원본과 비교하면 아래가 다릅니다.
+- 각 파일은 고지 파일 `xhtml-copyright-1.xsd`를 가리키지만 해당 파일은 저장소에 없습니다.
+- 고지는 목적에 관계없이 사용, 복사, 수정, 배포를 허용하되 모든 사본에 저작권 고지와 허락 문단을 포함하도록 요구합니다.
+- DDI Alliance 배포본과 같은 파일이며, W3C 원본과 비교하면 아래 두 부분이 다릅니다.
   - `xhtml-attribs-1.xsd`, `xhtml-bdo-1.xsd`, `xhtml-blkphras-1.xsd`는 `../xml.xsd`를 가져옵니다.
   - `xhtml-charent-1.xsd`는 엔터티 파일을 파일 이름으로 가리킵니다.
 
@@ -93,8 +93,8 @@ W3C 고지의 전문은 `ddi-xhtml11.xsd` 안에 있습니다.
 | 라이선스 | ISO 8879 엔터티 고지(`ISO-permission`). W3C 부분은 W3C Software and Document License(`W3C-20150513`)로 취급합니다. |
 | 출처 | W3C XHTML Modularization 1.1 Working Draft(2006-07-05) DTD. 원본과 바이트 단위로 같습니다. |
 
-- ISO 고지는 고지를 유지하는 조건으로 복사를 허락합니다. 수정은 허락하지 않습니다. 그래서 이 파일은 고치지 않습니다.
-- 엔터티 이름 일부는 RFC 2070과 HTML 4.0에서 왔습니다. 이름과 문자 코드는 사실 정보입니다.
+- ISO 고지는 고지를 유지하는 조건으로 복사만 허용하고 수정은 허락하지 않으므로 이 파일들은 고치지 않습니다.
+- 엔터티 이름 일부는 RFC 2070과 HTML 4.0에서 유래했으며, 이름과 문자 코드는 사실 정보입니다.
 
 ### W3C XML 네임스페이스 스키마
 
@@ -105,7 +105,7 @@ W3C 고지의 전문은 `ddi-xhtml11.xsd` 안에 있습니다.
 | 라이선스 | 표시 없음. W3C 원본(`2001/03`, `2001`, `2009/01`)에도 없습니다. W3C Software and Document License(`W3C-20150513`)로 취급합니다. |
 | 출처 | `http://www.w3.org/2001/03/xml.xsd` |
 
-DDI Alliance 배포본과 같은 파일입니다. W3C 원본과 비교하면 DOCTYPE과 설명 일부가 없습니다.
+DDI Alliance 배포본과 같은 파일이며, W3C 원본과 비교하면 DOCTYPE과 설명 일부가 빠져 있습니다.
 
 ### Dublin Core 스키마
 
@@ -117,13 +117,13 @@ DDI Alliance 배포본과 같은 파일입니다. W3C 원본과 비교하면 DOC
 | 출처 | <https://www.dublincore.org/schemas/xmls/> |
 
 - 변경: `dc.xsd`와 `dcterms.xsd`는 한 줄이 원본과 다릅니다. W3C `xml.xsd`의 절대 URL 대신 상대 경로 `xml.xsd`를 가져옵니다. `dcmitype.xsd`는 원본과 같습니다.
-- 의무: 작성자 표시를 유지합니다. 저작권 고지, 라이선스 링크, 원본 URI, 변경 사실을 표시합니다. 이 페이지가 그 표시입니다.
+- 의무: 작성자 표시, 저작권 고지, 라이선스 링크, 원본 URI, 변경 사실을 표시해야 하며 이 페이지가 그 역할을 합니다.
 
 ### 생성한 규칙 표
 
-`internal/schema/table.go`는 `go generate`가 `codebook.xsd`에서 만든 파일입니다. 요소 이름, 반복 횟수, 자식 순서, 속성 값 목록을 담습니다. 이 파일은 CLI 바이너리와 wasm에 링크됩니다.
+`internal/schema/table.go`는 `go generate`가 `codebook.xsd`에서 생성한 파일입니다. 요소 이름, 반복 횟수, 자식 순서, 속성 값 목록을 담고 있으며 CLI 바이너리와 wasm에 링크됩니다.
 
-이 표가 LGPL 스키마의 2차적 저작물인지는 정하지 않았습니다. 표의 내용이 저작권 보호 대상이 아닌 사실 정보이면, 제3자 라이선스는 적용하지 않습니다.
+이 표가 LGPL 스키마의 2차적 저작물에 해당하는지는 별도로 판단하지 않았습니다. 표의 내용이 저작권 보호 대상이 아닌 사실 정보라면 제3자 라이선스는 적용되지 않습니다.
 
 ## 재단 양식 자산
 
@@ -158,7 +158,7 @@ DDI Alliance 배포본과 같은 파일입니다. W3C 원본과 비교하면 DOC
 - `golang.org/x/text`의 표는 Unicode, CLDR, ICU, WHATWG 데이터에서 생성했습니다. Unicode 데이터의 라이선스는 Unicode License v3(`Unicode-3.0`)입니다.
 - Apache-2.0 모듈 두 개에는 `NOTICE` 파일이 없습니다.
 
-`go.sum`에는 아래 모듈의 체크섬도 있습니다. 이 모듈은 링크되지 않습니다. 의존성의 테스트에서만 씁니다.
+`go.sum`에는 아래 모듈의 체크섬도 들어 있지만 바이너리에 링크되지는 않으며 의존성 패키지의 테스트에서만 사용합니다.
 
 | 모듈 | 버전 | 라이선스 |
 |---|---|---|
@@ -217,10 +217,10 @@ DDI Alliance 배포본과 같은 파일입니다. W3C 원본과 비교하면 DOC
 | Chroma `github` 스타일 | | `MIT` | Copyright (C) 2017 Alec Thomas | 코드 강조 CSS |
 | GitHub 마크 | | 상표 | GitHub, Inc. | 저장소 링크 아이콘. SVG 그림은 Nextra(`MIT`, Copyright (c) 2020 Shu Ding)에서 왔습니다. |
 
-- GitHub 마크는 GitHub, Inc.의 상표입니다. 이 사이트는 GitHub 저장소로 가는 링크에만 씁니다.
+- GitHub 마크는 GitHub, Inc.의 상표이며 이 사이트에서는 GitHub 저장소 링크에만 사용합니다.
 - 파비콘과 로고 파일은 Hextra의 기본 파일입니다.
 
-빌드에만 쓰는 도구는 배포물에 들어가지 않습니다.
+빌드에만 사용하는 도구는 배포물에 포함되지 않습니다.
 
 | 도구 | 라이선스 |
 |---|---|
@@ -235,7 +235,7 @@ DDI Alliance 배포본과 같은 파일입니다. W3C 원본과 비교하면 DOC
 3. `xml.xsd`에는 라이선스 표시가 없습니다.
 4. `internal/schema/table.go`가 LGPL 스키마의 2차적 저작물인지 정하지 않았습니다.
 5. 재단 자료(양식, 작성 예시, 설문 내보내기, kosac XSD 초안)의 이용 조건이 저장소에 적혀 있지 않습니다.
-6. CLI 바이너리나 npm 패키지를 배포하기 전에, 이 페이지의 고지와 라이선스 전문을 배포물에 넣어야 합니다. npm 패키지 디렉터리(`npm/`)에도 `LICENSE`와 `NOTICE`가 필요합니다.
+6. CLI 바이너리나 npm 패키지를 배포하기 전에는 이 페이지의 고지와 라이선스 전문을 배포물에 포함해야 하며, npm 패키지 디렉터리(`npm/`)에도 `LICENSE`와 `NOTICE` 파일을 추가해야 합니다.
 
 ## 라이선스 전문
 

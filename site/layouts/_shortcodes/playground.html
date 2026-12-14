@@ -11,8 +11,8 @@
       <h2 class="pg-h" id="pg-input-title"><span class="pg-step" aria-hidden="true">1</span>입력</h2>
       <label class="pg-drop" id="pg-drop">
         <input type="file" id="pg-file" accept=".xml,.json,.xlsx">
-        <strong>파일을 여기에 놓거나, 눌러서 고르세요</strong>
-        <small>XML, JSON, Excel(.xlsx) 파일을 받습니다. 최대 크기는 20 MiB입니다. 검사와 변환은 파일을 브라우저 안에서만 처리합니다.</small>
+        <strong>파일을 끌어다 놓거나 클릭해 선택하세요</strong>
+        <small>XML, JSON, Excel(.xlsx) 파일을 지원하며 최대 크기는 20 MiB입니다. 검사와 변환은 브라우저 안에서만 처리됩니다.</small>
       </label>
       <div class="pg-examples">
         <span class="pg-label">예시 입력</span>
@@ -57,21 +57,21 @@
         <button type="button" class="pg-tab" role="tab" id="pg-tab-repl" aria-controls="pg-panel-repl" aria-selected="false" tabindex="-1">코드 실행</button>
       </div>
       <div role="tabpanel" id="pg-panel-result" aria-labelledby="pg-tab-result">
-        <div class="pg-msg" id="pg-msg" role="status" tabindex="-1">엔진을 불러오는 중입니다. 처음 열 때 약 13 MB를 받습니다.</div>
+        <div class="pg-msg" id="pg-msg" role="status" tabindex="-1">엔진을 불러오는 중입니다. 처음 열 때는 약 13 MB를 내려받습니다.</div>
         <div id="pg-result"></div>
       </div>
       <div role="tabpanel" id="pg-panel-repl" aria-labelledby="pg-tab-repl" hidden>
-        <p class="pg-hint" style="margin:0 0 .4rem">이 탭에서 JavaScript 코드로 SDK 함수를 호출합니다. 코드에서 아래 값을 씁니다.</p>
+        <p class="pg-hint" style="margin:0 0 .4rem">JavaScript 코드로 SDK 함수를 직접 호출해 볼 수 있습니다. 아래 변수와 함수를 사용하세요.</p>
         <ul class="pg-list pg-hint" style="margin:0 0 .4rem">
-          <li><code>api</code>: SDK 함수</li>
+          <li><code>api</code>: SDK 함수 모음</li>
           <li><code>input</code>: 입력 파일의 바이트(<code>Uint8Array</code>)</li>
           <li><code>format</code>: 입력 종류(<code>ddi</code>, <code>ddi-xlsx</code>, <code>kosac-xlsx</code>)</li>
           <li><code>examples</code>: 예시 XML 문자열(<code>valid</code>, <code>broken</code>)</li>
-          <li><code>state</code>: 실행 사이에 값을 유지하는 객체</li>
-          <li><code>console.log</code>: 출력에 한 줄을 씁니다.</li>
-          <li><code>download(name, data)</code>: 받기 버튼을 만듭니다.</li>
+          <li><code>state</code>: 실행 간에 값을 유지하는 객체</li>
+          <li><code>console.log</code>: 출력 영역에 한 줄을 기록합니다.</li>
+          <li><code>download(name, data)</code>: 파일 받기 버튼을 만듭니다.</li>
         </ul>
-        <p class="pg-hint" style="margin:0 0 .6rem">코드가 <code>return</code>한 값은 출력의 맨 아래에 나옵니다.</p>
+        <p class="pg-hint" style="margin:0 0 .6rem"><code>return</code>으로 반환한 값은 출력 맨 아래에 표시됩니다.</p>
         <label class="pg-label" for="pg-code">실행할 코드</label>
         <textarea id="pg-code" spellcheck="false" autocomplete="off" autocapitalize="off">return await api.checkCodebook(input, { format });</textarea>
         <div class="pg-actions" style="margin-top:.6rem">

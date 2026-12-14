@@ -54,7 +54,7 @@ async function repl({ code, input, format }) {
   const out = (...values) => logs.push(values.map(printable).join(' '));
   const download = (name, data, mime = 'application/octet-stream') => {
     if (typeof name !== 'string' || !(typeof data === 'string' || data instanceof Uint8Array)) {
-      throw new TypeError('download(name, data)에 맞지 않는 값을 넣었습니다. name은 문자열이고, data는 문자열이나 Uint8Array입니다.');
+      throw new TypeError('download(name, data) 인수가 올바르지 않습니다. name은 문자열, data는 문자열 또는 Uint8Array여야 합니다.');
     }
     files.push({ name, data, mime });
   };
