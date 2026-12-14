@@ -9,9 +9,9 @@ const PREVIEW_CHARS = 200_000;
 const KINDS = { ddi: 'DDI XML·JSON', 'ddi-xlsx': '편집용 Excel', 'kosac-xlsx': '재단 양식 Excel' };
 // kinds: the input kinds an action takes; null means it needs no input.
 const ACTIONS = {
-  check: { kinds: ['ddi', 'ddi-xlsx', 'kosac-xlsx'], need: '먼저 입력을 고르세요.' },
-  toXlsx: { kinds: ['ddi'], need: '이 작업은 DDI XML·JSON 입력에 씁니다.' },
-  toDdi: { kinds: ['ddi-xlsx', 'kosac-xlsx'], need: '이 작업은 편집용 Excel이나 재단 양식 Excel 입력에 씁니다.' },
+  check: { kinds: ['ddi', 'ddi-xlsx', 'kosac-xlsx'], need: '먼저 입력 파일을 선택하세요.' },
+  toXlsx: { kinds: ['ddi'], need: 'DDI XML·JSON 입력에서만 실행할 수 있습니다.' },
+  toDdi: { kinds: ['ddi-xlsx', 'kosac-xlsx'], need: '편집용 Excel이나 재단 양식 Excel 입력에서만 실행할 수 있습니다.' },
   template: { kinds: null },
   kosacTemplate: { kinds: null },
 };
@@ -91,10 +91,10 @@ function update() {
   });
   $('pg-run').disabled = !idle;
   $('pg-action-hint').textContent = !input
-    ? '먼저 입력을 고르세요.'
+    ? '먼저 입력 파일을 선택하세요.'
     : !input.kind
-      ? '입력 종류를 고르세요. 편집용 Excel과 재단 양식 Excel은 형식이 다릅니다.'
-      : `${KINDS[input.kind]} 입력에 맞는 작업만 켜져 있습니다.`;
+      ? '입력 종류를 선택하세요. 편집용 Excel과 재단 양식 Excel은 형식이 다릅니다.'
+      : `${KINDS[input.kind]} 입력에 맞는 작업이 활성화되었습니다.`;
 }
 
 function setInput(bytes, name, kind) {
@@ -103,13 +103,13 @@ function setInput(bytes, name, kind) {
   $('pg-name').textContent = name;
   $('pg-size').textContent = `${size(bytes.length)}${kind ? ` · ${KINDS[kind]}` : ''}`;
   clearResult();
-  if (root.dataset.state === 'error') message('입력을 바꾸었습니다. 작업을 하려면, 먼저 엔진 다시 시작을 누르세요.', 'bad');
-  else if (!kind) message('Excel 파일을 골랐습니다. 입력 종류에서 편집용 Excel이나 재단 양식 Excel을 고르세요.');
-  else message(ready ? '입력을 준비했습니다. 작업을 고르세요.' : '입력을 준비했습니다. 엔진이 준비되면 작업을 고르세요.');
+  if (root.dataset.state === 'error') message('입력을 변경했습니다. 작업을 실행하려면 먼저 엔진 다시 시작을 누르세요.', 'bad');
+  else if (!kind) message('Excel 파일을 선택했습니다. 입력 종류에서 편집용 Excel과 재단 양식 Excel 중 하나를 선택하세요.');
+  else message(ready ? '입력을 준비했습니다. 실행할 작업을 선택하세요.' : '입력을 준비했습니다. 엔진이 준비되면 작업을 선택하세요.');
   update();
 }
 
-const LOAD_HINT = '로컬 미리보기에서는, 먼저 저장소 루트에서 scripts/build.sh를 실행하세요.';
+const LOAD_HINT = '로컬 미리보기 중이라면 먼저 저장소 루트에서 scripts/build.sh를 실행하세요.';
 
 // spawn starts a worker that runs the SDK. on.ready runs once the wasm has loaded.
 // on.stop runs when the worker cannot load or stops later. Its pending calls fail with the
@@ -143,7 +143,7 @@ function spawn(stamp, on) {
     event.preventDefault();
     const detail = event.message || '알 수 없는 오류';
     stop(Object.assign(new Error(loaded
-      ? `엔진이 멈췄습니다: ${detail}. 엔진 다시 시작을 누르세요.`
+      ? `엔진이 멈췄습니다: ${detail}. 엔진 다시 시작을 눌러 주세요.`
       : `엔진을 불러오지 못했습니다: ${detail}. ${LOAD_HINT}`), { detail, loaded }));
   };
   return {
@@ -161,7 +161,7 @@ function start(restart) {
   engine?.worker.terminate();
   replEngine?.engine.worker.terminate();
   replEngine = null;
-  if (busy && running === 'repl') showReplOutput('엔진을 다시 시작해서 실행을 멈췄습니다.');
+  if (busy && running === 'repl') showReplOutput('엔진을 다시 시작해서 실행을 중단했습니다.');
   ready = false;
   busy = false;
   running = null;
@@ -170,11 +170,11 @@ function start(restart) {
   engine = spawn(stamp, {
     ready: (elapsed) => {
       ready = true;
-      status('ready', `엔진 준비됨 · ${duration(elapsed)}`);
+      status('ready', `엔진 준비 완료 · ${duration(elapsed)}`);
       update();
-      if (restart) message('엔진을 다시 시작했습니다. 입력은 그대로입니다.');
-      else if (!input) useExample('ddi-xml', '예시 DDI XML을 입력으로 골랐습니다. 검사를 누르세요.');
-      else if (input.kind) message('엔진이 준비되었습니다. 작업을 고르세요.');
+      if (restart) message('엔진을 다시 시작했습니다. 기존 입력은 그대로 유지됩니다.');
+      else if (!input) useExample('ddi-xml', '예시 DDI XML을 입력으로 불러왔습니다. 검사를 눌러 실행해 보세요.');
+      else if (input.kind) message('엔진이 준비되었습니다. 실행할 작업을 선택하세요.');
     },
     stop: (error, loaded) => {
       ready = false;
@@ -198,7 +198,7 @@ function repl() {
       stop: (error) => {
         if (stamp === generation) replEngine = null;
         const shown = error.loaded
-          ? new Error(`코드 실행 엔진이 멈췄습니다: ${error.detail}. 다시 실행하면, 이 엔진을 새로 만듭니다.`)
+          ? new Error(`코드 실행 엔진이 멈췄습니다: ${error.detail}. 다시 실행하면 엔진을 새로 초기화합니다.`)
           : error;
         reject(shown);
         return shown;
@@ -230,7 +230,7 @@ async function task(op, payload, done, target = async () => engine) {
     if (stamp === generation && ready) {
       busy = false;
       running = null;
-      status('ready', '엔진 준비됨');
+      status('ready', '엔진 준비 완료');
       update();
       if (focused?.isConnected && !focused.disabled && document.activeElement === document.body) focused.focus();
     }
@@ -261,7 +261,7 @@ function fileCards(files) {
       onclick: () => {
         const bytes = typeof f.data === 'string' ? new TextEncoder().encode(f.data) : f.data;
         setInput(bytes, f.name, f.kind);
-        message(`입력을 바꾸었습니다: ${f.name}. 다음 작업을 고르세요.`);
+        message(`입력을 변경했습니다: ${f.name}. 다음 작업을 선택하세요.`);
         $('pg-msg').focus();
       },
     }, '입력으로 쓰기'),
@@ -283,7 +283,7 @@ function viewer(entries) {
   function show({ text }) {
     pre.textContent = text.length > PREVIEW_CHARS ? text.slice(0, PREVIEW_CHARS) : text;
     note.textContent = text.length > PREVIEW_CHARS
-      ? `미리보기는 앞부분 ${PREVIEW_CHARS.toLocaleString()}자만 보여 줍니다. 전체 내용을 보려면, 파일을 받으세요.`
+      ? `미리보기는 앞부분 ${PREVIEW_CHARS.toLocaleString()}자만 표시합니다. 전체 내용을 보려면 파일을 내려받으세요.`
       : '';
   }
   show(entries[0]);
@@ -333,7 +333,7 @@ const STEP = { pass: ['통과', 'ok'], fail: ['반려', 'bad'], warning: ['경�
 
 function renderCheck(report, elapsed) {
   const notRun = report.steps.filter((s) => s.status === 'not_run').length;
-  message(`반려 ${report.rejections}개, 경고 ${report.warnings}개${report.reports ? `, 보고 ${report.reports}개` : ''}를 찾았습니다.`,
+  message(`반려 ${report.rejections}건, 경고 ${report.warnings}건${report.reports ? `, 보고 ${report.reports}건` : ''}을 찾았습니다.`,
     report.rejections ? 'bad' : report.warnings ? 'warn' : 'ok', elapsed);
   put(
     el('div', { class: 'pg-summary' },
@@ -350,16 +350,16 @@ function renderCheck(report, elapsed) {
       el('div', {}, el('b', {}, `${s.id} · ${s.name}`), el('small', {}, s.detail)),
       el('span', { class: 'pg-stat', 'data-tone': STEP[s.status][1] }, STEP[s.status][0]))))),
     report.issues.length > 0 && issueList(report.issues),
-    notRun > 0 && el('p', { class: 'pg-hint' }, '"실행 안 함" 단계는 다른 도구나 시스템에서 검사합니다. 실행하는 곳은 각 단계의 설명에 있습니다.'),
+    notRun > 0 && el('p', { class: 'pg-hint' }, '"실행 안 함" 단계는 다른 도구나 시스템에서 검사해야 합니다. 각 단계 설명에서 실행 환경을 확인할 수 있습니다.'),
   );
 }
 
 function renderToXlsx({ xlsx, warnings }, elapsed) {
-  message(`편집용 Excel을 만들었습니다.${warnings.length ? ` 경고가 ${warnings.length}개 있습니다.` : ''}`, warnings.length ? 'warn' : 'ok', elapsed);
+  message(`편집용 Excel을 생성했습니다.${warnings.length ? ` 경고 ${warnings.length}건이 있습니다.` : ''}`, warnings.length ? 'warn' : 'ok', elapsed);
   put(
     section('만든 파일', fileCards([{ name: `${stem()}.xlsx`, data: xlsx, kind: 'ddi-xlsx' }])),
     warningList(warnings),
-    el('p', { class: 'pg-hint' }, '고친 Excel 파일을 다시 입력으로 넣으면, DDI XML·JSON으로 변환합니다.'));
+    el('p', { class: 'pg-hint' }, '수정한 Excel 파일을 다시 입력으로 넣으면 DDI XML·JSON으로 변환할 수 있습니다.'));
 }
 
 function renderDdi({ xml, json }, extra) {
@@ -374,29 +374,29 @@ function renderDdi({ xml, json }, extra) {
 }
 
 function renderFromXlsx(out, elapsed) {
-  message(`DDI XML·JSON을 만들었습니다.${out.warnings.length ? ` 경고가 ${out.warnings.length}개 있습니다.` : ''}`, out.warnings.length ? 'warn' : 'ok', elapsed);
+  message(`DDI XML·JSON을 생성했습니다.${out.warnings.length ? ` 경고 ${out.warnings.length}건이 있습니다.` : ''}`, out.warnings.length ? 'warn' : 'ok', elapsed);
   renderDdi(out, [warningList(out.warnings)]);
 }
 
 function renderKosacToDdi(out, elapsed) {
   const rejected = out.issues.filter((i) => i.Level === 'R').length;
   if (out.xml === null) {
-    message('양식 구조 검사(S05)가 이 파일을 반려했습니다. 아래 항목을 고치세요.', 'bad', elapsed);
+    message('양식 구조 검사(S05)에서 반려되었습니다. 아래 항목을 수정하세요.', 'bad', elapsed);
     put(issueList(out.issues));
     return;
   }
   message(rejected
-    ? `DDI XML·JSON을 만들었습니다. 반려 항목이 ${rejected}개 있습니다.`
-    : 'DDI XML·JSON을 만들었습니다.', rejected ? 'bad' : out.issues.length ? 'warn' : 'ok', elapsed);
+    ? `DDI XML·JSON을 생성했습니다. 반려 항목이 ${rejected}건 있습니다.`
+    : 'DDI XML·JSON을 생성했습니다.', rejected ? 'bad' : out.issues.length ? 'warn' : 'ok', elapsed);
   renderDdi(out, [
     out.issues.length > 0 && issueList(out.issues),
-    el('p', { class: 'pg-hint' }, '내용 규칙(C)은 검사 작업에서 실행합니다. XSD 검사는 CLI나 xmllint로 실행합니다.'),
+    el('p', { class: 'pg-hint' }, '내용 규칙(C)은 검사 작업에서, XSD 검사는 CLI나 xmllint에서 실행할 수 있습니다.'),
   ]);
 }
 
 function renderTemplate(name, kind) {
   return (xlsx, elapsed) => {
-    message('빈 양식을 만들었습니다.', 'ok', elapsed);
+    message('빈 양식을 생성했습니다.', 'ok', elapsed);
     put(section('만든 파일', fileCards([{ name, data: xlsx, kind }])));
   };
 }
@@ -523,7 +523,7 @@ function selectTab(name) {
 async function pickFile(file) {
   if (!file) return;
   if (!/\.(xml|json|xlsx)$/i.test(file.name)) {
-    message('XML, JSON, Excel(.xlsx) 파일을 고르세요.', 'bad');
+    message('XML, JSON, Excel(.xlsx) 파일만 선택할 수 있습니다.', 'bad');
     return;
   }
   if (file.size > MAX_BYTES) {
@@ -556,7 +556,7 @@ drop.addEventListener('dragleave', () => { delete drop.dataset.over; });
 drop.addEventListener('drop', (event) => {
   event.preventDefault();
   delete drop.dataset.over;
-  if (busy) message('실행이 끝난 다음에 파일을 놓으세요.', 'warn');
+  if (busy) message('실행이 끝난 뒤에 파일을 놓아 주세요.', 'warn');
   else pickFile(event.dataTransfer.files[0]).catch((error) => message(error.message, 'bad'));
 });
 root.querySelectorAll('[name="pg-kind"]').forEach((radio) => radio.addEventListener('change', () => {
