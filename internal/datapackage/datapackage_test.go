@@ -9,6 +9,7 @@ import (
 
 	"github.com/parquet-go/parquet-go"
 	"github.com/teamPaprika/ddi-xlsx/kosac"
+	ktemplate "github.com/teamPaprika/ddi-xlsx/kosac/template"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -311,5 +312,53 @@ func TestInspectDDIXMLAndManifestPaths(t *testing.T) {
 	}
 	if got := PackagePrefix("walla/inbound/", "D0098-2025", tid); got != "walla/inbound/D0098-2025/"+tid+"/" {
 		t.Errorf("PackagePrefix = %q", got)
+	}
+}
+
+func TestInspectKosacV423Workbook(t *testing.T) {
+	cb, readIssues, err := ktemplate.Read(ktemplate.Blank(), ktemplate.ReadOptions{})
+	if err != nil || cb == nil || len(readIssues) != 0 {
+		t.Fatalf("read blank v4.2.3 failed: cb=%v issues=%+v err=%v", cb, readIssues, err)
+	}
+	cb.Study.Set("STUDY_ID", "D0098-2025")
+	cb.Study.Set("TITLE", "v4.2.3 테스트 조사")
+	cb.Files = []*kosac.File{{
+		Rec: kosac.Record{
+			"FILE_NO":    {Value: "1"},
+			"FILE_NAME":  {Value: "student.csv"},
+			"CONTENT":    {Value: "학생"},
+			"VALID_N":    {Value: "2"},
+			"VARIABLE_N": {Value: "2"},
+			"UNIQUE_KEY": {Value: "resp_id"},
+		},
+	}}
+	cb.Vars = []*kosac.Var{
+		{Rec: kosac.Record{"FILE_NO": {Value: "1"}, "VAR_NAME": {Value: "resp_id"}, "VAR_LABEL": {Value: "응답번호"}, "DATA_TYPE": {Value: "문자"}}},
+		{Rec: kosac.Record{"FILE_NO": {Value: "1"}, "VAR_NAME": {Value: "q1"}, "VAR_LABEL": {Value: "점수"}, "DATA_TYPE": {Value: "숫자"}}},
+	}
+	xlsxBytes, err := ktemplate.Write(cb)
+	if err != nil {
+		t.Fatalf("write v4.2.3 workbook failed: %v", err)
+	}
+
+	info, err := InspectCodebook(xlsxBytes, "D0098-2025.xlsx", nil)
+	if err != nil {
+		t.Fatalf("InspectCodebook(v4.2.3) failed: %v", err)
+	}
+	if info.StudyID != "D0098-2025" || info.TemplateVersion != kosac.Profile423 {
+		t.Fatalf("unexpected study info: studyId=%q version=%q", info.StudyID, info.TemplateVersion)
+	}
+	if len(info.Files) != 1 {
+		t.Fatalf("expected 1 file slot, got %d", len(info.Files))
+	}
+	f := info.Files[0]
+	if f.FileID != "F01" || f.Target != "학생" || f.ExpectedRows != 2 || f.ExpectedCols != 2 {
+		t.Fatalf("unexpected file spec: %+v", f)
+	}
+	if len(f.KeyVars) != 1 || f.KeyVars[0] != "resp_id" {
+		t.Fatalf("unexpected key vars: %+v", f.KeyVars)
+	}
+	if len(f.Vars) != 2 || f.Vars[0].Numeric || !f.Vars[1].Numeric {
+		t.Fatalf("unexpected var specs: %+v", f.Vars)
 	}
 }

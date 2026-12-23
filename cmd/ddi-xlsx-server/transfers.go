@@ -75,8 +75,9 @@ type transferSession struct {
 	Files     map[string]*uploadedFile
 	FileOrder []string
 
-	Codebook *datapackage.CodebookInfo
-	DataRes  []datapackage.DataFileResult
+	Codebook        *datapackage.CodebookInfo
+	StudyIDOverride string
+	DataRes         []datapackage.DataFileResult
 	Issues   []kosac.Issue
 	Rejects  int
 	Warnings int
@@ -257,6 +258,7 @@ func (srv *Server) runValidation(sess *transferSession) {
 		}
 	}
 	workDir := sess.WorkDir
+	studyIDOverride := strings.TrimSpace(sess.StudyIDOverride)
 	sess.mu.Unlock()
 
 	outDir := filepath.Join(workDir, "out")
@@ -308,6 +310,9 @@ func (srv *Server) runValidation(sess *transferSession) {
 			Message: err.Error(),
 		}})
 		return
+	}
+	if studyIDOverride != "" {
+		cbInfo.StudyID = studyIDOverride
 	}
 
 	issues := append([]kosac.Issue(nil), cbInfo.Issues...)

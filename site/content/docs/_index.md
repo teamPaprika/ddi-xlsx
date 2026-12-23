@@ -43,18 +43,18 @@ npm 레지스트리에는 아직 게시하지 않았습니다.
 ## 문서 목록
 
 {{< cards >}}
-  {{< card link="getting-started" title="빠른 시작" icon="play" >}}
-  {{< card link="playground" title="브라우저에서 실행" icon="cursor-click" >}}
-  {{% server-only %}}{{< card link="submit" title="데이터 플랫폼 제출" icon="cloud-upload" >}}{{% /server-only %}}
-  {{< card link="install" title="설치" icon="download" >}}
-  {{< card link="cli" title="CLI 사용법" icon="terminal" >}}
-  {{< card link="go" title="Go 라이브러리" icon="code" >}}
-  {{< card link="npm" title="Node·브라우저 SDK" icon="globe-alt" >}}
-  {{< card link="input" title="받는 입력" icon="document-text" >}}
-  {{< card link="blank-template" title="빈 양식으로 시작하기" icon="document-add" >}}
-  {{< card link="workbook" title="워크북 구조" icon="table" >}}
-  {{< card link="roundtrip" title="왕복 보장과 손실" icon="refresh" >}}
-  {{< card link="kosac" title="재단 코드북 엔진" icon="office-building" >}}
-  {{< card link="contributing" title="기여하기" icon="user-group" >}}
-  {{< card link="license" title="라이선스" icon="scale" >}}
+  {{< card link="/docs/getting-started" title="빠른 시작" icon="play" >}}
+  {{< card link="/docs/playground" title="브라우저에서 실행" icon="cursor-click" >}}
+  {{% server-only %}}{{< card link="/docs/submit" title="데이터 플랫폼 제출" icon="cloud-upload" >}}{{% /server-only %}}
+  {{< card link="/docs/install" title="설치" icon="download" >}}
+  {{< card link="/docs/cli" title="CLI 사용법" icon="terminal" >}}
+  {{< card link="/docs/go" title="Go 라이브러리" icon="code" >}}
+  {{< card link="/docs/npm" title="Node·브라우저 SDK" icon="globe-alt" >}}
+  {{< card link="/docs/input" title="받는 입력" icon="document-text" >}}
+  {{< card link="/docs/blank-template" title="빈 양식으로 시작하기" icon="document-add" >}}
+  {{< card link="/docs/workbook" title="워크북 구조" icon="table" >}}
+  {{< card link="/docs/roundtrip" title="왕복 보장과 손실" icon="refresh" >}}
+  {{< card link="/docs/kosac" title="재단 코드북 엔진" icon="office-building" >}}
+  {{< card link="/docs/contributing" title="기여하기" icon="user-group" >}}
+  {{< card link="/docs/license" title="라이선스" icon="scale" >}}
 {{< /cards >}}
