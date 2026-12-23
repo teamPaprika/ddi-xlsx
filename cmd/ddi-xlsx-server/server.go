@@ -16,6 +16,7 @@ import (
 
 	"github.com/teamPaprika/ddi-xlsx/internal/datapackage"
 	"github.com/teamPaprika/ddi-xlsx/kosac/check"
+	ktemplate "github.com/teamPaprika/ddi-xlsx/kosac/template"
 )
 
 // Server serves the Hugo static docs site under BasePath and exposes the
@@ -65,6 +66,7 @@ func (s *Server) registerRoutes() {
 
 	apiPrefix := s.cfg.BasePath + "/api"
 	s.mux.HandleFunc("GET "+apiPrefix+"/config", s.handleConfig)
+	s.mux.HandleFunc("GET "+apiPrefix+"/templates/kosac", s.handleDownloadKosacTemplate)
 	s.mux.HandleFunc("POST "+apiPrefix+"/transfers", s.requireAuth(s.handleCreateTransfer))
 	s.mux.HandleFunc("GET "+apiPrefix+"/transfers/{id}", s.requireAuth(s.handleGetTransfer))
 	s.mux.HandleFunc("GET "+apiPrefix+"/transfers/{id}/manifest", s.requireAuth(s.handleDownloadManifest))
@@ -76,14 +78,27 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST "+apiPrefix+"/transfers/{id}/commit", s.requireAuth(s.handleCommit))
 
 	// Static Hugo site serving under BasePath (public, no auth required).
+	// Serve directory index files directly without trailing-slash redirects so
+	// reverse proxies that normalize trailing slashes (e.g. Next.js 308) do not loop.
 	siteHandler := s.staticSiteHandler()
 	if s.cfg.BasePath != "" {
 		s.mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == "/" || r.URL.Path == s.cfg.BasePath {
+			if r.URL.Path == "/" {
 				http.Redirect(w, r, s.cfg.BasePath+"/", http.StatusTemporaryRedirect)
 				return
 			}
+			if r.URL.Path == s.cfg.BasePath {
+				r2 := r.Clone(r.Context())
+				r2.URL.Path = "/"
+				siteHandler.ServeHTTP(w, r2)
+				return
+			}
 			http.NotFound(w, r)
+		})
+		s.mux.HandleFunc("GET "+s.cfg.BasePath, func(w http.ResponseWriter, r *http.Request) {
+			r2 := r.Clone(r.Context())
+			r2.URL.Path = "/"
+			siteHandler.ServeHTTP(w, r2)
 		})
 		s.mux.Handle("GET "+s.cfg.BasePath+"/", http.StripPrefix(s.cfg.BasePath, siteHandler))
 	} else {
@@ -92,13 +107,39 @@ func (s *Server) registerRoutes() {
 }
 
 func (s *Server) staticSiteHandler() http.Handler {
-	fs := http.FileServer(http.Dir(s.cfg.SiteDir))
+	rootAbs, _ := filepath.Abs(s.cfg.SiteDir)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		clean := path.Clean("/" + r.URL.Path)
-		if strings.HasSuffix(clean, ".wasm") {
+		target := filepath.Join(rootAbs, filepath.FromSlash(clean))
+		// Guard against path traversal outside SiteDir.
+		if target != rootAbs && !strings.HasPrefix(target, rootAbs+string(filepath.Separator)) {
+			http.NotFound(w, r)
+			return
+		}
+		info, err := os.Stat(target)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		if info.IsDir() {
+			target = filepath.Join(target, "index.html")
+			info, err = os.Stat(target)
+			if err != nil || info.IsDir() {
+				http.NotFound(w, r)
+				return
+			}
+		}
+		if strings.HasSuffix(target, ".wasm") {
 			w.Header().Set("Content-Type", "application/wasm")
 		}
-		fs.ServeHTTP(w, r)
+		f, err := os.Open(target)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		defer f.Close()
+		// ServeContent avoids http.ServeFile's 301 redirect for .../index.html.
+		http.ServeContent(w, r, filepath.Base(target), info.ModTime(), f)
 	})
 }
 
@@ -154,6 +195,16 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 		"maxFileBytes":     s.cfg.MaxFileBytes,
 		"docTypes":         datapackage.AllowedDocTypes,
 	})
+}
+
+func (s *Server) handleDownloadKosacTemplate(w http.ResponseWriter, r *http.Request) {
+	data := ktemplate.Blank()
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", `attachment; filename="kosac-codebook-template-v4.2.3.xlsx"`)
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	w.Header().Set("Content-Length", strconv.Itoa(len(data)))
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(data)
 }
 
 func (s *Server) handleCreateTransfer(w http.ResponseWriter, r *http.Request, user string) {
@@ -422,10 +473,18 @@ func (s *Server) handleDeleteFile(w http.ResponseWriter, r *http.Request, user s
 	writeJSON(w, http.StatusOK, sess.snapshot(s.cfg.AllowForceUpload))
 }
 
+type validateReq struct {
+	StudyIDOverride string `json:"studyIdOverride"`
+}
+
 func (s *Server) handleValidate(w http.ResponseWriter, r *http.Request, user string) {
 	sess, ok := s.loadOwnedSession(w, r, user)
 	if !ok {
 		return
+	}
+	var req validateReq
+	if r.Body != nil {
+		_ = json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&req)
 	}
 	sess.mu.Lock()
 	if sess.State == "validating" || sess.State == "committing" {
@@ -433,6 +492,7 @@ func (s *Server) handleValidate(w http.ResponseWriter, r *http.Request, user str
 		writeError(w, http.StatusConflict, "이미 작업이 실행 중입니다.")
 		return
 	}
+	sess.StudyIDOverride = strings.TrimSpace(req.StudyIDOverride)
 	sess.mu.Unlock()
 
 	go s.runValidation(sess)

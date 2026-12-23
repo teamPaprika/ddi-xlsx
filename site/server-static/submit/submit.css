@@ -1,4 +1,15 @@
 /* Additional styles for the internal Ncloud Storage submission UI (builds on playground.css). */
+.dark .sub { color-scheme: dark; }
+.sub input[type="file"] { color: var(--pg-ink); }
+.sub input[type="file"]::file-selector-button {
+  margin-right: 0.5rem; padding: 0.25rem 0.6rem; border: 1px solid var(--pg-line);
+  border-radius: 0.35rem; background: var(--pg-bg); color: var(--pg-ink);
+  font: inherit; font-size: 0.75rem; cursor: pointer;
+}
+.sub input[type="file"]::file-selector-button:hover { border-color: var(--pg-accent); color: var(--pg-accent); }
+.sub-step-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.6rem; }
+.sub-step-row .pg-h { margin: 0; }
+.sub-study-id { margin-top: 0.75rem; }
 .sub-status { flex-wrap: wrap; }
 .sub-env-badge {
   display: inline-flex; align-items: center; padding: 0.15rem 0.55rem;
@@ -84,8 +95,14 @@
   border-radius: 0.5rem; background: var(--pg-ok-soft);
 }
 .sub-receipt h3 { margin: 0 0 0.4rem; font-size: 0.9375rem; color: var(--pg-ok); }
-.sub-receipt code { font-family: var(--pg-mono); font-size: 0.75rem; overflow-wrap: anywhere; }
-.sub-receipt-table { width: 100%; border-collapse: collapse; margin-top: 0.65rem; font-size: 0.75rem; }
-.sub-receipt-table th, .sub-receipt-table td {
-  text-align: left; padding: 0.35rem 0.45rem; border-bottom: 1px solid var(--pg-line); overflow-wrap: anywhere;
+.sub-receipt code { font-family: var(--pg-mono); font-size: 0.75rem; }
+.sub-table-wrap {
+  overflow-x: auto; margin-top: 0.65rem; border: 1px solid var(--pg-line);
+  border-radius: 0.4rem; background: var(--pg-bg);
 }
+.sub-receipt-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+.sub-receipt-table th, .sub-receipt-table td {
+  text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--pg-line);
+  white-space: nowrap;
+}
+.sub-receipt-table tr:last-child td { border-bottom: 0; }

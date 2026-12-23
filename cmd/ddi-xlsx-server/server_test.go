@@ -169,10 +169,24 @@ func TestEndToEndChunkedTransferAndAuth(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 1. Public docs work without authentication.
-	docRec := doReq(t, srv, http.MethodGet, "/ddi-xlsx/", nil, nil)
-	if docRec.Code != http.StatusOK || !strings.Contains(docRec.Body.String(), "ddi-xlsx docs") {
-		t.Fatalf("public docs failed (%d): %s", docRec.Code, docRec.Body.String())
+	// 1. Public docs work without authentication and never redirect on slash variants.
+	submitDir := filepath.Join(siteDir, "docs", "submit")
+	_ = os.MkdirAll(submitDir, 0o700)
+	_ = os.WriteFile(filepath.Join(submitDir, "index.html"), []byte("<html>submit page</html>"), 0o600)
+	for _, tc := range []struct {
+		path string
+		want string
+	}{
+		{"/ddi-xlsx", "ddi-xlsx docs"},
+		{"/ddi-xlsx/", "ddi-xlsx docs"},
+		{"/ddi-xlsx/docs/submit", "submit page"},
+		{"/ddi-xlsx/docs/submit/", "submit page"},
+		{"/ddi-xlsx/docs/submit/index.html", "submit page"},
+	} {
+		docRec := doReq(t, srv, http.MethodGet, tc.path, nil, nil)
+		if docRec.Code != http.StatusOK || !strings.Contains(docRec.Body.String(), tc.want) {
+			t.Fatalf("public docs %s failed (%d, loc=%q): %s", tc.path, docRec.Code, docRec.Header().Get("Location"), docRec.Body.String())
+		}
 	}
 
 	// 2. Protected API rejects missing secret or missing user.
@@ -222,8 +236,8 @@ func TestEndToEndChunkedTransferAndAuth(t *testing.T) {
 		Source:  "최종보고서 부록 12~20쪽 분리",
 	}, pdfBytes, 16, authHeaders)
 
-	// 6. Validate asynchronously.
-	valRec := doReq(t, srv, http.MethodPost, "/ddi-xlsx/api/transfers/"+created.ID+"/validate", nil, authHeaders)
+	// 6. Validate asynchronously with optional studyIdOverride.
+	valRec := doReq(t, srv, http.MethodPost, "/ddi-xlsx/api/transfers/"+created.ID+"/validate", []byte(`{"studyIdOverride":"D9999-2026"}`), authHeaders)
 	if valRec.Code != http.StatusAccepted {
 		t.Fatalf("validate failed (%d): %s", valRec.Code, valRec.Body.String())
 	}
@@ -231,6 +245,15 @@ func TestEndToEndChunkedTransferAndAuth(t *testing.T) {
 	if valSnap.State != "validated" || !valSnap.CanCommit || valSnap.Rejections != 0 {
 		t.Fatalf("expected clean validation, got state=%s canCommit=%v rejects=%d issues=%+v",
 			valSnap.State, valSnap.CanCommit, valSnap.Rejections, valSnap.Issues)
+	}
+	if valSnap.Codebook == nil || valSnap.Codebook.StudyID != "D9999-2026" {
+		t.Fatalf("expected studyIdOverride D9999-2026, got %+v", valSnap.Codebook)
+	}
+
+	// Verify blank v4.2.3 template endpoint is publicly downloadable.
+	tplRec := doReq(t, srv, http.MethodGet, "/ddi-xlsx/api/templates/kosac", nil, nil)
+	if tplRec.Code != http.StatusOK || !bytes.HasPrefix(tplRec.Body.Bytes(), []byte("PK")) {
+		t.Fatalf("template download failed (%d, len=%d)", tplRec.Code, tplRec.Body.Len())
 	}
 
 	// 7. Commit to mock S3.
@@ -241,6 +264,9 @@ func TestEndToEndChunkedTransferAndAuth(t *testing.T) {
 	comSnap := pollUntilState(t, srv, created.ID, authHeaders, "committed", "failed")
 	if comSnap.State != "committed" || comSnap.Manifest == nil {
 		t.Fatalf("expected committed, got %+v", comSnap)
+	}
+	if comSnap.Manifest.StudyID != "D9999-2026" || !strings.HasPrefix(comSnap.S3Prefix, "walla/inbound/D9999-2026/") {
+		t.Fatalf("expected overridden studyId in manifest/prefix, got studyId=%q prefix=%q", comSnap.Manifest.StudyID, comSnap.S3Prefix)
 	}
 
 	// 8. Verify S3 upload order: _MANIFEST.json MUST be last, and every file's MD5 matches!

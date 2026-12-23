@@ -27,7 +27,10 @@
 
   <div class="pg-grid" id="sub-workspace">
     <section class="pg-pane" aria-label="패키지 파일 준비">
-      <h2 class="pg-h"><span class="pg-step" aria-hidden="true">1</span>코드북 올리기 (필수)</h2>
+      <div class="sub-step-row">
+        <h2 class="pg-h"><span class="pg-step" aria-hidden="true">1</span>코드북 올리기 (필수)</h2>
+        <a class="pg-btn pg-quiet" id="sub-template-link" href="{{ "api/templates/kosac" | relURL }}" download="kosac-codebook-template-v4.2.3.xlsx">재단 v4.2.3 빈 양식 받기</a>
+      </div>
       <label class="pg-drop" id="sub-cb-drop">
         <input type="file" id="sub-cb-file" accept=".xlsx,.xml">
         <strong>코드북 파일을 끌어다 놓거나 클릭해 선택하세요</strong>
@@ -41,6 +44,11 @@
         <b id="sub-cb-name"></b>
         <small id="sub-cb-meta"></small>
       </div>
+      <label class="sub-field sub-study-id" id="sub-study-id-wrap" hidden>
+        <span class="pg-label">조사 ID (STUDY_ID 확인·수정)</span>
+        <input type="text" id="sub-study-id" placeholder="예: D0098-2025" autocomplete="off">
+        <small class="pg-hint">비워 두면 코드북 안의 값을 그대로 사용합니다. 업로드 경로와 _MANIFEST.json, long.parquet의 study_id에 함께 반영됩니다.</small>
+      </label>
 
       <h2 class="pg-h"><span class="pg-step" aria-hidden="true">2</span>응답데이터 올리기 (필수)</h2>
       <p class="pg-hint" id="sub-data-empty">먼저 1단계에서 코드북을 올리면 파일 슬롯이 표시됩니다.</p>

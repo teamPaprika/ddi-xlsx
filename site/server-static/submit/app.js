@@ -9,6 +9,7 @@ let transferId = null;
 let snapshot = null;
 let busy = false;
 let pollTimer = null;
+let studyIdTouched = false;
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -113,15 +114,22 @@ function renderCodebookSection() {
   const cbFiles = filesByRole('codebook');
   const cbFile = cbFiles[cbFiles.length - 1];
   const infoBox = $('sub-cb-info');
+  const studyWrap = $('sub-study-id-wrap');
+  const studyInput = $('sub-study-id');
   if (!cbFile) {
     infoBox.hidden = true;
+    studyWrap.hidden = true;
     return;
   }
   infoBox.hidden = false;
+  studyWrap.hidden = false;
   $('sub-cb-name').textContent = `${cbFile.originalName} (${fmtBytes(cbFile.receivedBytes)})`;
   if (snapshot.codebook) {
     const cb = snapshot.codebook;
     $('sub-cb-meta').textContent = `조사 ID: ${cb.studyId || '-'} · 양식 버전: v${cb.templateVersion || '-'} · 파일 슬롯 ${cb.files?.length || 0}개`;
+    if (!studyIdTouched && cb.studyId) {
+      studyInput.value = cb.studyId;
+    }
   } else {
     $('sub-cb-meta').textContent = '코드북이 올라갔습니다. 변환·검사를 실행하면 상세 결과를 확인합니다.';
   }
@@ -373,9 +381,11 @@ function renderCommitResult() {
         download: `${m.studyId}_${m.transferId}_MANIFEST.json`,
       }, '_MANIFEST.json 영수증 받기'),
     ),
-    el('table', { class: 'sub-receipt-table' },
-      el('thead', {}, el('tr', {}, el('th', {}, '경로'), el('th', {}, '종류'), el('th', {}, '크기'), el('th', {}, 'MD5'))),
-      el('tbody', {}, rows),
+    el('div', { class: 'sub-table-wrap' },
+      el('table', { class: 'sub-receipt-table' },
+        el('thead', {}, el('tr', {}, el('th', {}, '경로'), el('th', {}, '종류'), el('th', {}, '크기'), el('th', {}, 'MD5'))),
+        el('tbody', {}, rows),
+      ),
     ),
   ));
 }
@@ -543,12 +553,21 @@ $('sub-doc-add').addEventListener('click', async () => {
   await runFileUpload(f, { role: 'doc', docType, target, source }, $('sub-doc-progress'), $('sub-doc-bar'), $('sub-doc-progress-text'));
 });
 
+$('sub-study-id').addEventListener('input', () => {
+  studyIdTouched = true;
+});
+
 $('sub-validate').addEventListener('click', async () => {
   if (!transferId || busy) return;
   try {
     setStatus('busy', '변환·검사 실행 중입니다.');
     setJobProgress(true, 5, '서버에서 코드북과 응답데이터를 처리하는 중입니다.');
-    snapshot = await apiJSON(`/transfers/${transferId}/validate`, { method: 'POST' });
+    const studyIdOverride = $('sub-study-id').value.trim();
+    snapshot = await apiJSON(`/transfers/${transferId}/validate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ studyIdOverride }),
+    });
     updateControls();
     startPolling();
   } catch (err) {
@@ -586,6 +605,9 @@ $('sub-reset').addEventListener('click', () => {
   stopPolling();
   transferId = null;
   snapshot = null;
+  studyIdTouched = false;
+  $('sub-study-id').value = '';
+  $('sub-study-id-wrap').hidden = true;
   $('sub-force-toggle').checked = false;
   $('sub-force-reason').value = '';
   $('sub-cb-progress').hidden = true;

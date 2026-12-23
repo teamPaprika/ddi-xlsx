@@ -256,6 +256,7 @@ func extractKosacFiles(cb *kosac.Codebook) []FileSpec {
 		fno := strings.TrimSpace(f.Rec.Get("FILE_NO"))
 		fid := normalizeFileID(fno)
 		target := firstNonEmpty(
+			strings.TrimSpace(f.Rec.Get("CONTENT")),
 			strings.TrimSpace(f.Rec.Get("FILE_TARGET")),
 			strings.TrimSpace(f.Rec.Get("TARGET")),
 			strings.TrimSpace(f.Rec.Get("FILE_LABEL")),
@@ -265,12 +266,19 @@ func extractKosacFiles(cb *kosac.Codebook) []FileSpec {
 			strings.TrimSpace(f.Rec.Get("FILE_NAME")),
 			fid,
 		)
-		expRows, _ := strconv.Atoi(strings.ReplaceAll(strings.TrimSpace(f.Rec.Get("CASE_N")), ",", ""))
+		rawRows := firstNonEmpty(
+			strings.TrimSpace(f.Rec.Get("VALID_N")),
+			strings.TrimSpace(f.Rec.Get("CASE_N")),
+		)
+		expRows, _ := strconv.Atoi(strings.ReplaceAll(rawRows, ",", ""))
+		if expRows == 0 && len(cb.Files) == 1 {
+			expRows, _ = strconv.Atoi(strings.ReplaceAll(strings.TrimSpace(cb.Study.Get("VALID_N")), ",", ""))
+		}
 		expCols, _ := strconv.Atoi(strings.ReplaceAll(strings.TrimSpace(f.Rec.Get("VARIABLE_N")), ",", ""))
 
-		// Key vars declared on 02 sheet (ROW_KEY / KEY_VAR) take priority.
+		// Key vars declared on 02 sheet (v4.2.3 UNIQUE_KEY / ID_VAR, legacy ROW_KEY / KEY_VAR) take priority.
 		var keys []string
-		for _, kfield := range []string{"ROW_KEY", "KEY_VAR", "KEY_VARS", "CASE_ID_VAR"} {
+		for _, kfield := range []string{"UNIQUE_KEY", "ID_VAR", "ROW_KEY", "KEY_VAR", "KEY_VARS", "CASE_ID_VAR"} {
 			if raw := strings.TrimSpace(f.Rec.Get(kfield)); raw != "" && !kosac.V4Absent(raw) {
 				for _, part := range splitRefNames(raw) {
 					keys = append(keys, part)
