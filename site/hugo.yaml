@@ -4,6 +4,10 @@ defaultContentLanguage: ko
 title: ddi-xlsx
 enableRobotsTXT: true
 enableGitInfo: true
+# Public GitHub Pages build omits the internal server-only submission page.
+# Server deployments override this with hugo --config hugo.yaml,hugo.server.yaml.
+ignoreFiles:
+  - 'content/docs/submit\.md$'
 
 module:
   imports:

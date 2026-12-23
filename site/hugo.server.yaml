@@ -1,0 +1,21 @@
+# Server-mode overlay for internal Kubernetes deployment behind a dashboard proxy.
+# Usage: hugo --config hugo.yaml,hugo.server.yaml --gc --minify
+baseURL: /ddi-xlsx/
+ignoreFiles: []
+
+module:
+  mounts:
+    - source: content
+      target: content
+    - source: layouts
+      target: layouts
+    - source: static
+      target: static
+    - source: server-static
+      target: static
+    - source: ../npm
+      target: static/playground/sdk
+      files: [index.js, wasm_exec.js, ddi-xlsx.wasm]
+
+params:
+  serverMode: true

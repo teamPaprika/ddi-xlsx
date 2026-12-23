@@ -45,6 +45,7 @@ npm 레지스트리에는 아직 게시하지 않았습니다.
 {{< cards >}}
   {{< card link="getting-started" title="빠른 시작" icon="play" >}}
   {{< card link="playground" title="브라우저에서 실행" icon="cursor-click" >}}
+  {{% server-only %}}{{< card link="submit" title="데이터 플랫폼 제출" icon="cloud-upload" >}}{{% /server-only %}}
   {{< card link="install" title="설치" icon="download" >}}
   {{< card link="cli" title="CLI 사용법" icon="terminal" >}}
   {{< card link="go" title="Go 라이브러리" icon="code" >}}

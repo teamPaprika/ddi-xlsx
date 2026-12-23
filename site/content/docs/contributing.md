@@ -19,10 +19,14 @@ weight: 14
 | 경로 | 내용 |
 |---|---|
 | `cmd/ddi-xlsx/` | CLI 진입점(파일 입출력은 이곳에서만 처리) |
+| `cmd/ddi-xlsx-server/` | 내부 Kubernetes 배포용 문서 서빙 및 S3 패키지 제출 HTTP 서버 |
 | `ddi/` | 트리 모델과 XML·JSON 읽기·쓰기 |
 | `workbook/` | 트리와 xlsx 간의 변환 |
 | `kosac/` | 재단 코드북 엔진(하위 패키지는 [재단 코드북 엔진](/docs/kosac) 참고) |
 | `internal/schema/` | `codebook.xsd`에서 생성한 규칙 표와 생성기(`gen/`) |
+| `internal/datapackage/` | 코드북 메타 추출, CSV·xlsx→wide·long Parquet(`DECIMAL(38,17)`) 변환, `_MANIFEST.json` 생성 |
+| `internal/s3upload/` | S3 호환(SigV4) 단일·멀티파트 업로더 |
+| `deploy/k8s/` | 컨테이너 이미지 빌드·`walla-helm` 연동 스펙 및 대시보드 `proxy.ts` 예제 |
 | `wasm/` | WebAssembly 진입점 |
 | `npm/` | npm 패키지 |
 | `xsd/ddi-codebook-2.5/` | 함께 넣어 둔 DDI Codebook 2.5 XSD |
