@@ -236,19 +236,6 @@ func (st *transferStore) startSweeper(ctx context.Context) {
 // + existing Parquet validation in the background.
 func (srv *Server) runValidation(sess *transferSession) {
 	sess.mu.Lock()
-	if sess.State == "validating" || sess.State == "committing" {
-		sess.mu.Unlock()
-		return
-	}
-	sess.State = "validating"
-	sess.Stage = "코드북을 검사하고 변환하는 중입니다."
-	sess.Progress = 10
-	sess.ErrorMessage = ""
-	sess.Issues = nil
-	sess.DataRes = nil
-	sess.Artifacts = nil
-	sess.UpdatedAt = srv.now().UTC()
-
 	// Snapshot uploaded files.
 	files := make([]*uploadedFile, 0, len(sess.FileOrder))
 	for _, k := range sess.FileOrder {

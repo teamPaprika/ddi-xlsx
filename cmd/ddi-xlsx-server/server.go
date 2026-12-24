@@ -351,6 +351,10 @@ func (s *Server) handleRegisterFile(w http.ResponseWriter, r *http.Request, user
 			delete(sess.Files, oldKey)
 		}
 	}
+	if req.Role == "codebook" {
+		sess.Codebook = nil
+		sess.StudyIDOverride = ""
+	}
 	sess.Files[fileKey] = f
 	sess.FileOrder = append(sess.FileOrder, fileKey)
 	sess.State = "uploading"
@@ -465,6 +469,7 @@ func (s *Server) handleDeleteFile(w http.ResponseWriter, r *http.Request, user s
 		delete(sess.Files, fileKey)
 		if f.Role == "codebook" {
 			sess.Codebook = nil
+			sess.StudyIDOverride = ""
 		}
 		sess.State = "uploading"
 		sess.UpdatedAt = s.now().UTC()
@@ -493,6 +498,14 @@ func (s *Server) handleValidate(w http.ResponseWriter, r *http.Request, user str
 		return
 	}
 	sess.StudyIDOverride = strings.TrimSpace(req.StudyIDOverride)
+	sess.State = "validating"
+	sess.Stage = "코드북을 검사하고 변환하는 중입니다."
+	sess.Progress = 10
+	sess.ErrorMessage = ""
+	sess.Issues = nil
+	sess.DataRes = nil
+	sess.Artifacts = nil
+	sess.UpdatedAt = s.now().UTC()
 	sess.mu.Unlock()
 
 	go s.runValidation(sess)

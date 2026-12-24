@@ -356,3 +356,131 @@ func TestForceUploadGatePolicy(t *testing.T) {
 		}
 	}
 }
+
+func TestCodebookReplacementResetsMetadataAndStudyIDOverride(t *testing.T) {
+	cfg := Config{
+		BasePath:        "/ddi-xlsx",
+		SiteDir:         t.TempDir(),
+		WorkDir:         t.TempDir(),
+		TransferTTL:     time.Hour,
+		TargetEnv:       "dev",
+		S3Bucket:        "example-bucket",
+		S3Prefix:        "walla/inbound",
+		RequireAuthUser: true,
+		MaxChunkBytes:   1024 * 1024,
+		MaxFileBytes:    10 * 1024 * 1024,
+	}
+	srv, err := newServer(cfg, newMockUploader(), nil, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := map[string]string{"X-Walla-User-Email": "dev@example.com"}
+
+	cRec := doReq(t, srv, http.MethodPost, "/ddi-xlsx/api/transfers", nil, h)
+	if cRec.Code != http.StatusCreated {
+		t.Fatalf("create transfer failed (%d): %s", cRec.Code, cRec.Body.String())
+	}
+	var created transferSnapshot
+	_ = json.Unmarshal(cRec.Body.Bytes(), &created)
+
+	// 1. Upload codebook A and validate with a manual studyIdOverride.
+	cbASnap := uploadFileChunked(t, srv, created.ID, registerFileReq{Role: "codebook", Name: "A.xml"}, []byte(sampleCodebookXML), 1024, h)
+	if cbASnap.Codebook == nil || cbASnap.Codebook.StudyID != "D0098-2025" {
+		t.Fatalf("expected codebook A studyId D0098-2025, got %+v", cbASnap.Codebook)
+	}
+	valARec := doReq(t, srv, http.MethodPost, "/ddi-xlsx/api/transfers/"+created.ID+"/validate", []byte(`{"studyIdOverride":"A-CUSTOM"}`), h)
+	if valARec.Code != http.StatusAccepted {
+		t.Fatalf("validate A failed (%d): %s", valARec.Code, valARec.Body.String())
+	}
+	valASnap := pollUntilState(t, srv, created.ID, h, "validated", "failed")
+	if valASnap.Codebook == nil || valASnap.Codebook.StudyID != "A-CUSTOM" {
+		t.Fatalf("expected overridden studyId A-CUSTOM, got %+v", valASnap.Codebook)
+	}
+
+	// 2. Register a replacement codebook: previous codebook metadata and studyIdOverride must be cleared immediately.
+	//    When an unparseable XML finishes uploading, InspectCodebook returns an empty StudyID with a READ issue (never A's metadata).
+	regRec := doReq(t, srv, http.MethodPost, "/ddi-xlsx/api/transfers/"+created.ID+"/files", []byte(`{"role":"codebook","name":"broken.xml","size":7}`), h)
+	if regRec.Code != http.StatusCreated {
+		t.Fatalf("register broken codebook failed (%d): %s", regRec.Code, regRec.Body.String())
+	}
+	sess, ok := srv.store.get(created.ID)
+	if !ok {
+		t.Fatal("missing session")
+	}
+	sess.mu.Lock()
+	gotCB, gotOverride := sess.Codebook, sess.StudyIDOverride
+	sess.mu.Unlock()
+	if gotCB != nil || gotOverride != "" {
+		t.Fatalf("expected codebook and studyIdOverride cleared on register, got codebook=%+v override=%q", gotCB, gotOverride)
+	}
+	var regResp struct {
+		FileKey string `json:"fileKey"`
+	}
+	_ = json.Unmarshal(regRec.Body.Bytes(), &regResp)
+	if crec := doReq(t, srv, http.MethodPut, "/ddi-xlsx/api/transfers/"+created.ID+"/files/"+regResp.FileKey+"/chunks/0", []byte("not-xml"), h); crec.Code != http.StatusOK {
+		t.Fatalf("put broken chunk failed (%d): %s", crec.Code, crec.Body.String())
+	}
+	doneRec := doReq(t, srv, http.MethodPost, "/ddi-xlsx/api/transfers/"+created.ID+"/files/"+regResp.FileKey+"/complete", nil, h)
+	if doneRec.Code != http.StatusOK {
+		t.Fatalf("complete broken codebook failed (%d): %s", doneRec.Code, doneRec.Body.String())
+	}
+	var brokenSnap transferSnapshot
+	_ = json.Unmarshal(doneRec.Body.Bytes(), &brokenSnap)
+	if brokenSnap.Codebook != nil && brokenSnap.Codebook.StudyID != "" {
+		t.Fatalf("expected previous studyId cleared after broken replacement, got %+v", brokenSnap.Codebook)
+	}
+
+	// 3. Replace with valid codebook B and validate without override: must use B's own studyId, not A-CUSTOM.
+	codebookBXML := strings.ReplaceAll(sampleCodebookXML, "D0098-2025", "D0100-2025")
+	cbBSnap := uploadFileChunked(t, srv, created.ID, registerFileReq{Role: "codebook", Name: "B.xml"}, []byte(codebookBXML), 1024, h)
+	if cbBSnap.Codebook == nil || cbBSnap.Codebook.StudyID != "D0100-2025" {
+		t.Fatalf("expected codebook B studyId D0100-2025, got %+v", cbBSnap.Codebook)
+	}
+	valBRec := doReq(t, srv, http.MethodPost, "/ddi-xlsx/api/transfers/"+created.ID+"/validate", []byte(`{}`), h)
+	if valBRec.Code != http.StatusAccepted {
+		t.Fatalf("validate B failed (%d): %s", valBRec.Code, valBRec.Body.String())
+	}
+	valBSnap := pollUntilState(t, srv, created.ID, h, "validated", "failed")
+	if valBSnap.Codebook == nil || valBSnap.Codebook.StudyID != "D0100-2025" {
+		t.Fatalf("expected codebook B studyId D0100-2025 after replacement, got %+v", valBSnap.Codebook)
+	}
+
+	// 4. Validate B with override, delete codebook, re-upload B, and validate with empty body: override must be cleared.
+	valBCustomRec := doReq(t, srv, http.MethodPost, "/ddi-xlsx/api/transfers/"+created.ID+"/validate", []byte(`{"studyIdOverride":"B-CUSTOM"}`), h)
+	if valBCustomRec.Code != http.StatusAccepted {
+		t.Fatalf("validate B custom failed (%d): %s", valBCustomRec.Code, valBCustomRec.Body.String())
+	}
+	valBCustomSnap := pollUntilState(t, srv, created.ID, h, "validated", "failed")
+	if valBCustomSnap.Codebook == nil || valBCustomSnap.Codebook.StudyID != "B-CUSTOM" {
+		t.Fatalf("expected overridden studyId B-CUSTOM, got %+v", valBCustomSnap.Codebook)
+	}
+
+	var cbKey string
+	for _, f := range valBCustomSnap.Files {
+		if f.Role == "codebook" {
+			cbKey = f.Key
+		}
+	}
+	if cbKey == "" {
+		t.Fatal("missing codebook file key")
+	}
+	delRec := doReq(t, srv, http.MethodDelete, "/ddi-xlsx/api/transfers/"+created.ID+"/files/"+cbKey, nil, h)
+	if delRec.Code != http.StatusOK {
+		t.Fatalf("delete codebook failed (%d): %s", delRec.Code, delRec.Body.String())
+	}
+	var delSnap transferSnapshot
+	_ = json.Unmarshal(delRec.Body.Bytes(), &delSnap)
+	if delSnap.Codebook != nil {
+		t.Fatalf("expected nil codebook after delete, got %+v", delSnap.Codebook)
+	}
+
+	uploadFileChunked(t, srv, created.ID, registerFileReq{Role: "codebook", Name: "B-again.xml"}, []byte(codebookBXML), 1024, h)
+	valBAgainRec := doReq(t, srv, http.MethodPost, "/ddi-xlsx/api/transfers/"+created.ID+"/validate", []byte(`{}`), h)
+	if valBAgainRec.Code != http.StatusAccepted {
+		t.Fatalf("validate B again failed (%d): %s", valBAgainRec.Code, valBAgainRec.Body.String())
+	}
+	valBAgainSnap := pollUntilState(t, srv, created.ID, h, "validated", "failed")
+	if valBAgainSnap.Codebook == nil || valBAgainSnap.Codebook.StudyID != "D0100-2025" {
+		t.Fatalf("expected codebook B studyId D0100-2025 after delete+reupload, got %+v", valBAgainSnap.Codebook)
+	}
+}
