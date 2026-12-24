@@ -10,6 +10,7 @@ let snapshot = null;
 let busy = false;
 let pollTimer = null;
 let studyIdTouched = false;
+let studyIdCodebookKey = null;
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -119,7 +120,16 @@ function renderCodebookSection() {
   if (!cbFile) {
     infoBox.hidden = true;
     studyWrap.hidden = true;
+    studyIdCodebookKey = null;
+    studyIdTouched = false;
+    studyInput.value = '';
     return;
+  }
+  const cbKey = cbFile.key ?? `${cbFile.originalName}:${cbFile.receivedBytes}`;
+  if (cbKey !== studyIdCodebookKey) {
+    studyIdCodebookKey = cbKey;
+    studyIdTouched = false;
+    studyInput.value = snapshot.codebook?.studyId || '';
   }
   infoBox.hidden = false;
   studyWrap.hidden = false;
@@ -606,6 +616,7 @@ $('sub-reset').addEventListener('click', () => {
   transferId = null;
   snapshot = null;
   studyIdTouched = false;
+  studyIdCodebookKey = null;
   $('sub-study-id').value = '';
   $('sub-study-id-wrap').hidden = true;
   $('sub-force-toggle').checked = false;
